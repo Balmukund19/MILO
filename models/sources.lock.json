@@ -1,0 +1,6 @@
+{
+  "sherpa": {"url":"https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.14/sherpa-onnx-1.12.14.aar","sha256":"5a629a899888cb2760e245d9d5340858b15591aee7fa13644cf57199ff2829b9","path":"app/libs/sherpa-onnx-1.12.14.aar"},
+  "moonshine": {"url":"https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-int8.tar.bz2","sha256":"d5fe6ec4334fef36255b2a4010412cad4c007e33103fec62fb5d17cad88086f2","path":".tools/models/moonshine.tar.bz2","archive_root":"sherpa-onnx-moonshine-tiny-en-int8"},
+  "kokoro": {"url":"https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-en-v0_19.tar.bz2","sha256":"c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd","path":".tools/models/kokoro.tar.bz2","archive_root":"kokoro-int8-en-v0_19"},
+  "qwen": {"url":"https://huggingface.co/bartowski/Qwen_Qwen3.5-2B-GGUF/resolve/7d26695454df6de5fbcce2e58681e62dae06ce43/Qwen_Qwen3.5-2B-Q4_0.gguf","sha256":"91c102fc9a86de80e427057ee938e1e34fcaf3bba956b7296e252406e05f36f6","path":".tools/models/qwen.gguf","revision":"7d26695454df6de5fbcce2e58681e62dae06ce43"}
+}

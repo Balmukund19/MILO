@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22)
+project(milo_llm)
+
+if(NOT EXISTS "${LLAMA_CPP_DIR}/CMakeLists.txt")
+  message(FATAL_ERROR "llama.cpp source is missing. Run scripts/prepare-llama.ps1 first.")
+endif()
+set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${LLAMA_CPP_DIR}" llama_cpp)
+add_library(milo_llm SHARED milo_llm.cpp)
+target_link_libraries(milo_llm PRIVATE llama android log)

@@ -1,0 +1,97 @@
+{
+  "runtime": "Windows local CPU; not phone benchmarks",
+  "checks": [
+    {
+      "test": "af_bella",
+      "passed": true,
+      "metrics": {
+        "tts_ms": 9828,
+        "engine": "kokoro"
+      }
+    },
+    {
+      "test": "am_michael",
+      "passed": true,
+      "metrics": {
+        "tts_ms": 7681,
+        "engine": "kokoro"
+      }
+    },
+    {
+      "test": "Moonshine reference WAV",
+      "passed": true,
+      "text": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels.",
+      "metrics": {
+        "asr_ms": 151
+      }
+    },
+    {
+      "test": "Qwen story turn",
+      "passed": true,
+      "response": {
+        "schema_version": 1,
+        "speech": "Once upon a time, <Happy> Pip the blue dragon hopped onto a cozy log.",
+        "emotion": {
+          "name": "curious",
+          "intensity": 0.55
+        },
+        "face": {
+          "expression": "smile",
+          "gaze": "user"
+        },
+        "motion": {
+          "action": "still",
+          "intensity": 0,
+          "duration_ms": 400
+        },
+        "camera": {
+          "action": "none"
+        },
+        "conversation": {
+          "mode": "story",
+          "memory_note": ""
+        }
+      },
+      "metrics": {
+        "llm_ms": 7420,
+        "tokens": 96,
+        "tokens_per_second": 20.186609265866142
+      },
+      "memory": []
+    },
+    {
+      "test": "Qwen story turn",
+      "passed": true,
+      "response": {
+        "schema_version": 1,
+        "speech": "Once upon a time, <Curious> Pip the blue dragon hopped onto a cozy log.",
+        "emotion": {
+          "name": "curious",
+          "intensity": 0.55
+        },
+        "face": {
+          "expression": "smile",
+          "gaze": "user"
+        },
+        "motion": {
+          "action": "still",
+          "intensity": 0,
+          "duration_ms": 400
+        },
+        "camera": {
+          "action": "none"
+        },
+        "conversation": {
+          "mode": "story",
+          "memory_note": ""
+        }
+      },
+      "metrics": {
+        "llm_ms": 4680,
+        "tokens": 78,
+        "tokens_per_second": 19.703914144160493
+      },
+      "memory": []
+    }
+  ]
+}

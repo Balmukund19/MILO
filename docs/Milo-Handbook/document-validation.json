@@ -1,0 +1,37 @@
+{
+  "document": "E:\\Milo\\docs\\Milo-Handbook\\Milo-Complete-Handbook-2026-10-14.docx",
+  "main_words": 14032,
+  "modules": 43,
+  "indexed_named_declarations": 417,
+  "figures": 26,
+  "latest_test_cases": 75,
+  "paragraphs": 9432,
+  "tables": 37,
+  "source_reference_words": 17087,
+  "all_document_words": 52133,
+  "bytes": 1689065,
+  "module_local_helpers_without_specialized_catalog_entry": [],
+  "pdf_pages": 233,
+  "pdf_navigation_bookmarks": 400,
+  "exported_word_words": 53107,
+  "embedded_image_files": 25,
+  "contents_populated": true,
+  "binary_doc_verified": true,
+  "excluded_reference_scan": "passed",
+  "configured_secret_scan": "passed",
+  "nearly_empty_pages": [],
+  "formats": {
+    ".doc": {
+      "bytes": 3441664,
+      "sha256": "a7fba6a8b6ffbafabc989ab679f5d85e0b0a5cb8a51827a44de66089bca96347"
+    },
+    ".docx": {
+      "bytes": 1719510,
+      "sha256": "70c16855d36d3538704f5a23f77723ec43c64e310939ccfc5cdafd0645bec548"
+    },
+    ".pdf": {
+      "bytes": 4901347,
+      "sha256": "3cf82dca2af67b44c27f942ac6610d0a2a54d61287f2999245bc83a3d20469b5"
+    }
+  }
+}

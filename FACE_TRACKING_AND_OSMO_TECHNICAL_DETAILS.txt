@@ -1,0 +1,324 @@
+MILO FACE TRACKING AND OSMO MOBILE 2 CONTROL
+Technical implementation notes
+
+1. PURPOSE
+
+Milo is a phone-mounted robot head. A Motorola Edge 2024 is mounted in an
+Osmo Mobile 2. The phone runs the Android application, sees the child through
+its front camera, draws Milo's eyes on the UI, and sends direct Bluetooth LE
+motor commands to the Osmo.
+
+The desired behavior is:
+
+  * Milo rests facing the primary person at a chosen table position.
+  * Milo makes small, smooth corrections when that person moves away from the
+    marked resting view.
+  * Milo stops moving once the person returns to the resting view.
+  * If no face is visible, Milo searches by sweeping left and right only.
+  * Every physical move is checked against phone gyro motion and the next
+    camera observation so a reversed mount can be corrected.
+
+
+2. SOFTWARE MODULES
+
+Android application:
+  app/src/main/java/com/milo/robot/MainActivity.kt
+    Main UI and the 25 Hz control loop.
+
+  app/src/main/java/com/milo/robot/CameraController.kt
+    CameraX front camera, ML Kit face detection, and MediaPipe expression data.
+
+  app/src/main/java/com/milo/robot/RobotView.kt
+    Draws Milo's eyes, mouth, gaze direction, and connection indicator.
+
+  app/src/main/java/com/milo/robot/GyroMotionMonitor.kt
+    Reads the phone gyroscope and identifies when the phone/gimbal is moving.
+
+  app/src/main/java/com/milo/robot/GimbalCameraCalibrator.kt
+    Sends short calibration pulses and measures the resulting image movement.
+
+  app/src/robot/java/com/milo/robot/OsmoMobile2GimbalController.kt
+    Direct Bluetooth LE transport for the Osmo Mobile 2.
+
+Shared control logic:
+  core/src/main/kotlin/com/milo/core/Motion.kt
+    Face selection, rest marker, smoothed gaze, tracking controller, and
+    gesture arbitration.
+
+
+3. CAMERA AND FACE DETECTION
+
+The app uses CameraX with the front-facing phone camera. The analysis stream is
+configured near 640 x 480 and uses KEEP_ONLY_LATEST backpressure. This means
+old frames are discarded rather than building a delayed queue. The controller
+needs current visual information more than every individual frame.
+
+ML Kit Face Detection finds face bounding boxes. Each face becomes a FaceTarget:
+
+  FaceTarget(
+      tracking ID supplied by ML Kit,
+      normalized horizontal center x in approximately -1 to +1,
+      normalized vertical center y in approximately -1 to +1,
+      normalized face size,
+      Android elapsed-realtime timestamp
+  )
+
+The front-camera preview is mirrored, so the x coordinate is mirrored too.
+This is the source of many apparent left/right sign problems: a screen-facing
+coordinate and a physical gimbal yaw coordinate are not automatically the same.
+
+FaceSelector maintains the primary subject:
+
+  * It prefers the same ML Kit tracking ID.
+  * If ML Kit renews an ID during actual gimbal movement, it may hand off to a
+    nearby face.
+  * If the gyro says the phone is stationary, a large coordinate jump is not
+    accepted as the same person. This prevents jumping to another person or a
+    detector error.
+  * A target is held briefly over a detector frame drop, but stale targets do
+    not continue commanding motors.
+
+
+4. EYE GAZE / "EYE TRACKING"
+
+Milo's eyes are not eye-gaze estimation of the child. They are robot eyes that
+look toward the detected face position.
+
+RobotView draws the pupils/eye shapes from TrackingController.gaze. The gaze
+is a smoothed normalized offset from the saved rest marker. A positive or
+negative gaze moves the rendered robot eyes by a small amount.
+
+The important current design choice is that the eyes and gimbal use the SAME
+filtered gaze signal. Earlier versions displayed a visually tiny raw face
+movement in the eyes while sending a much more aggressive, separately mapped
+value to the motors. That looked stable on screen but made the Osmo jitter.
+
+The UI gaze displacement is deliberately visually small (roughly 4-5 percent
+of the robot view size). It communicates attention without making the robot
+face look nervous.
+
+
+5. FACIAL EXPRESSION RECOGNITION
+
+MediaPipe Face Landmarker runs in LIVE_STREAM mode on a bitmap copy of the
+camera frame. It produces blendshape scores. The app maps a few blendshapes to
+robot expressions:
+
+  mouthSmileLeft/mouthSmileRight -> Happy
+  jawOpen                        -> Surprised
+  browDownLeft                   -> Thinking
+  otherwise                      -> Neutral
+
+This expression pipeline is separate from face position. MediaPipe blendshapes
+make Milo look expressive. ML Kit face boxes supply the position used for
+tracking and gimbal motion.
+
+
+6. PRIMARY FACE / REST MARKER
+
+The button "1. Mark primary face / rest position" records the current primary
+face position. It is the reference view for the table setup.
+
+Example:
+
+  The child is sitting at the intended place and the phone is pointed naturally
+  at them. Marking the face stores that image position as restX/restY.
+
+After marking, tracking error is:
+
+  horizontal error = current face x - restX
+  vertical error   = current face y - restY
+
+So Milo does NOT force every child to image center. It returns to the view that
+was chosen during setup. This is useful when the table, sketch area, or seated
+child should appear at a particular location in the camera frame.
+
+The marker is saved in Android SharedPreferences so it survives application
+restart. It represents a camera view, not an absolute mechanical gimbal angle.
+The Osmo Mobile 2 direct BLE path does not provide trustworthy absolute yaw and
+pitch telemetry to this project, so face/camera observation is the source of
+truth for the rest direction.
+
+
+7. MOVEMENT CALIBRATION
+
+The button "2. Calibrate movement mapping" must be pressed with the marked
+person visible and reasonably still.
+
+Calibration uses small, safe pulses:
+
+  1. Record a face sample.
+  2. Send a short positive yaw pulse.
+  3. Wait for gyro motion to settle.
+  4. Measure how the face box moved in the camera.
+  5. Send a return yaw pulse.
+  6. Repeat for pitch.
+
+The calibration result is not used as a high-gain 2D matrix anymore. That
+approach magnified detector noise and cross-axis errors. The present design
+uses the calibration to establish the physical direction of each axis, then
+uses live face/gyro feedback to validate it.
+
+If a physical correction moves the face farther from its rest marker, the
+controller reverses that axis once. This makes the system robust against:
+
+  * phone mounted upside down,
+  * front-camera mirroring,
+  * physical yaw/pitch direction being opposite to assumed software direction,
+  * a calibration pulse reporting the inverse sign.
+
+This closed-loop validation is more important than assuming DJI coordinate
+conventions, because the actual mount orientation can vary from setup to setup.
+
+
+8. SMOOTH FOLLOW CONTROL
+
+TrackingController performs the smooth control work.
+
+Input handling:
+  * The face error relative to the rest marker is smoothed with an exponential
+    moving average. The time constant is approximately 160 ms.
+  * This rejects single-frame face-box jitter while remaining responsive.
+  * If the face target becomes stale, motor output becomes zero immediately.
+
+Hysteresis:
+  * A motor axis starts tracking only when its filtered error reaches about
+    8.5 percent of the normalized camera width/height.
+  * It stops only after returning inside about 4.2 percent.
+  * This prevents rapid left/right switching around the rest point.
+
+Ease in/ease out:
+  * Error is passed through a smoothstep curve.
+  * Small departures begin gently.
+  * Mid-range departures become faster.
+  * The speed decreases again as the face returns to rest.
+  * Acceleration is capped instead of changing velocity in one frame.
+
+The phone gyro is a physical stability gate. When angular velocity exceeds the
+motion threshold, the app sends zero new correction commands. Once the gimbal
+settles, the app evaluates a new camera sample and may issue another small
+correction. This prevents a delayed camera box from chasing the gimbal's own
+motion.
+
+
+9. NO-FACE SEARCH BEHAVIOR
+
+When the primary face is stale for more than about 1.2 seconds, the prior gaze
+is cleared and tracking stops. Milo then enters search mode.
+
+Search mode:
+  * yaw only; pitch command is always zero,
+  * a sine-eased left/right sweep over about 3.6 seconds,
+  * movement is still paused while the gyro reports that the gimbal is moving,
+  * a valid face immediately cancels the sweep and resumes follow behavior.
+
+The sine profile starts and reverses smoothly. This is intended to look more
+like a natural head looking around than a square-wave motor command.
+
+
+10. DIRECT OSMO MOBILE 2 BLUETOOTH CONTROL
+
+The Osmo Mobile 2 is controlled directly with Bluetooth LE because the modern
+DJI mobile SDK does not support this older product in the required way.
+
+Connection procedure:
+  * The app looks for a paired Bluetooth device whose name begins with "Osmo".
+  * It opens a GATT connection using automatic transport selection.
+  * It requests a larger MTU; this particular Osmo commonly negotiates MTU 23.
+  * It discovers service 0000fff0-0000-1000-8000-00805f9b34fb.
+  * It receives notifications on characteristic fff4 and writes commands to
+    characteristic fff5.
+
+Osmo command packets are 21 bytes. With BLE MTU 23, an ATT payload supports
+20 bytes, so the last byte is sent as a second fragment. Android serializes
+writes; the app queues the fragments and waits for write callbacks.
+
+Motor commands are rate-limited to roughly one send per 120 ms. This is
+intentional. Sending many no-response writes faster than the radio can accept
+them makes the connection busy and causes erratic movement.
+
+The app sends guarded velocity-style yaw/pitch values rather than unrestricted
+position jumps. The current scale is deliberately conservative, roughly in the
+single-digit to low-twenties degrees-per-second range for face follow. The
+small calibration pulses use the same direct BLE path.
+
+
+11. PHONE GYROSCOPE
+
+GyroMotionMonitor registers Android TYPE_GYROSCOPE at SENSOR_DELAY_GAME.
+The Motorola Edge 2024 exposes an ICM4x6xx gyroscope. The app computes angular
+speed from the three gyro components and applies a short settling hold after
+motion.
+
+The gyro is NOT used to compute absolute orientation. It is used for:
+
+  * confirming that a calibration pulse physically moved the phone,
+  * preventing another face-follow correction while the gimbal is moving,
+  * waiting for the camera image to settle before judging whether a command
+    moved the face closer to or farther from the rest marker.
+
+
+12. CONTROL LOOP PRIORITY
+
+The MainActivity loop runs approximately every 40 ms (about 25 Hz). Command
+priority is:
+
+  1. Calibration pulse, when calibration is actively running.
+  2. Zero command while gyro motion is above the stability threshold.
+  3. Short manual command from a UI directional button.
+  4. Smooth face-follow correction while a marked face is available.
+  5. Yaw-only search when the marked face is absent.
+  6. Conversation gesture arbitration when no higher-priority control owns
+     the motor command.
+
+This priority prevents a conversation nod, stale face box, or search sweep
+from fighting a calibration or active stabilization event.
+
+
+13. WHY CALIBRATION CAN STILL NEED FEEDBACK
+
+Calibration establishes an initial motor-to-camera relationship, but it is not
+magic absolute orientation. It can be affected by face-box noise, temporary
+occlusion, mechanical settling, the child moving during setup, or a phone
+mounted in an unusual orientation. The closed loop therefore treats the camera
+as final truth:
+
+  command motor pulse -> wait for gyro settle -> inspect face displacement
+
+If the face got farther from the stored rest marker, that axis is reversed.
+This is the practical way to make the system survive real hardware variation.
+
+
+14. SETUP CHECKLIST FOR A DEMO
+
+  1. Balance the phone in the Osmo and power the gimbal on.
+  2. Ensure the Osmo is paired in Android Bluetooth settings.
+  3. Open Milo and press Connect Osmo.
+  4. Start the front camera.
+  5. Place the primary person in the desired resting view.
+  6. Press "Mark primary face / rest position".
+  7. Keep the person still and press "Calibrate movement mapping".
+  8. Wait for the yaw and pitch test pulses to finish.
+  9. Turn on "Find and follow a face".
+ 10. Move slowly left/right/up/down to observe eased corrections.
+ 11. Step out of view to observe yaw-only search, then return to stop the sweep.
+
+
+15. CURRENT LIMITATIONS AND NEXT ENGINEERING STEPS
+
+  * The direct OM2 protocol is reverse-engineered in this project. It provides
+    practical velocity movement but not verified absolute gimbal angles.
+  * The rest marker is an image-space reference. A large mechanical disturbance
+    or manual reposition should be followed by a new mark and calibration.
+  * The tracker currently assumes one primary person. It avoids switching on a
+    stationary camera, but a crowded scene remains harder than a one-child demo.
+  * Better calibration can be added by collecting median face positions from
+    several settled frames after each pulse instead of one post-pulse sample.
+  * A dedicated on-screen debug overlay could show the marked rest point, the
+    current face box, the error vector, gyro state, and current motor command.
+  * A future version can add separate activity/gesture targets (for example,
+    looking at a sketch area or nodding during conversation) by temporarily
+    replacing the rest marker, performing the gesture, and then restoring the
+    saved primary-face rest marker.
+
+No API keys, passwords, or private credentials are included in this document.

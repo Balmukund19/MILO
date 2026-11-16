@@ -1,0 +1,22 @@
+.tools/
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+*.apk
+dist/
+.idea/
+Recources.md.txt
+Recources.md
+app/libs/
+app/src/main/assets/models/
+# Local secrets and generated files
+Secret.md
+Wireless_Details.TXT
+.kotlin/
+**/.cxx/
+**/__pycache__/
+*.pyc
+*.msi
+*.mp3

@@ -1,0 +1,21 @@
+app/build/outputs/apk/robot/debug/app-robot-debug.apk: 1 file pushed, 0 skipped. 31.0 MB/s (1664345611 bytes in 51.270s)
+Error: Unable to open file: /data/local/tmp/app-robot-debug.apk
+Error: Can't open file: /data/local/tmp/app-robot-debug.apk
+
+Exception occurred while executing 'install':
+java.lang.IllegalArgumentException: Error: Can't open file: /data/local/tmp/app-robot-debug.apk
+	at com.android.server.pm.PackageManagerShellCommand.setParamsSize(PackageManagerShellCommand.java:719)
+	at com.android.server.pm.PackageManagerShellCommand.doRunInstall(PackageManagerShellCommand.java:1664)
+	at com.android.server.pm.PackageManagerShellCommand.runInstall(PackageManagerShellCommand.java:1604)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:277)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6874)
+	at android.os.Binder.shellCommand(Binder.java:1162)
+	at android.os.Binder.onTransact(Binder.java:964)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4855)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6858)
+	at android.os.Binder.execTransactInternal(Binder.java:1452)
+	at android.os.Binder.execTransact(Binder.java:1376)
+rm: /data/local/tmp/app-robot-debug.apk: No such file or directory
+Performing Push Install

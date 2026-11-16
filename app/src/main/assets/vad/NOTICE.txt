@@ -1,0 +1,10 @@
+Speech detection uses Silero VAD (Silero Team, MIT license) through
+sherpa-onnx 1.12.14 (Apache License 2.0).
+
+Silero project: https://github.com/snakers4/silero-vad
+sherpa-onnx project: https://github.com/k2-fsa/sherpa-onnx
+Model source: https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+Model SHA-256: 9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6
+
+The accompanying LICENSE-silero.txt and LICENSE-sherpa-onnx.txt contain
+the applicable licenses. No changes were made to the model or library.
