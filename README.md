@@ -39,7 +39,9 @@ The earlier editor capture below shows a saved integration clip with two pose ke
 
 When MILO captures a still for an image response, it blurs detected faces on the device before sending the processed image. The response uses the rest of the scene as context, such as a drawing or objects on the table. The processed image retains the blurred regions. If face detection returns an error, the capture is discarded. The protection depends on faces being detected.
 
-![Illustration of a detected face being obscured before a captured still is sent](docs/Milo-Handbook/assets/privacy.png)
+![Side-by-side comparison of an original still and the same scene with the face blurred while the drawing and table remain clear](docs/Milo-Handbook/assets/camera-privacy-comparison.png)
+
+*AI-generated example using a fictional subject.*
 
 ## Build and test
 
